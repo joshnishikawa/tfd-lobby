@@ -18,7 +18,7 @@ Do **not** build duplicate top bars for game logos, rulebooks/manuals, zoom slid
 - **Declarative config in `game.json`:**
   ```json
   "toolbar": {
-    "logo": { "src": "images/logo.png", "alt": "My Game", "invert": true },
+    "logo": { "src": "images/logo.png", "alt": "My Game" },
     "manual": { "label": "Rules", "url": "rules.html", "modal": true },
     "zoom": { "min": 0.5, "max": 2, "default": 1 },
     "audio": false,

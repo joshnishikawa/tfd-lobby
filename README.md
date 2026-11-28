@@ -189,7 +189,7 @@ Defines game metadata, supported player counts, and optional gameplay modes.
 | `status` | `string` | `"active"` or `"inactive"`. Inactive games are ignored by `GameLoader`. |
 | `icon` | `string` | Bootstrap Icons class name (e.g., `bi-dice-5`, `bi-grid-3x3`). |
 | `toolbar` | `object` | *(Optional)* Declarative in-game toolbar config: `{ logo, manual, zoom, audio, language, saveLoad, newGame, links }`. Relative paths resolve to `/game_modules/<game-id>/...`. |
-| `toolbar.logo` | `string \| object` | Logo image path (e.g. `"images/logo.png"`) or `{ src, alt?, invert?, height? }`, or `{ text, icon? }`. |
+| `toolbar.logo` | `string \| object` | Logo image path (e.g. `"images/logo.png"`) or `{ src, alt?, height? }`, or `{ text, icon? }`. |
 | `toolbar.manual` | `string \| object` | Rulebook/manual URL (e.g. `"rules.html"` or `https://...`) or `{ label?, url, modal?, title? }`. String URLs open in the full-screen manual modal. |
 | `toolbar.zoom` | `boolean \| object` | *(Optional)* Board zoom slider config. Defaults to `50%–200%` (`{ min: 0.5, max: 2, step: 0.01, default: 1 }`). Set to `false` to hide the zoom slider (e.g. for games with custom 3D camera zoom). |
 | `toolbar.audio` | `boolean` | *(Optional, default `false`)* Enable the toolbar volume slider & mute button (alias: `toolbar.volume`). |
@@ -397,7 +397,7 @@ Add a `"toolbar"` block to `game.json` to configure your logo, rulebook/manual (
   "id": "my-game",
   "name": "My Game",
   "toolbar": {
-    "logo": { "src": "images/logo.png", "alt": "My Game", "invert": true },
+    "logo": { "src": "images/logo.png", "alt": "My Game" },
     "manual": { "label": "Rules", "url": "rules.html", "modal": true },
     "links": [
       { "label": "Reference", "icon": "bi-journal-text", "url": "reference.html" }
@@ -424,7 +424,7 @@ Any field configured in `game.json` is automatically applied before `mountClient
 
 | Option | Type | Description |
 | :--- | :--- | :--- |
-| `logo` | `string \| object` | Image URL string, `{ src, alt?, height?, invert?, title?, onClick? }`, or `{ text, icon?, title?, onClick? }`. Defaults to `game.json` `toolbar.logo` (or game `name` & `icon`). |
+| `logo` | `string \| object` | Image URL string, `{ src, alt?, height?, title?, onClick? }`, or `{ text, icon?, title?, onClick? }`. Defaults to `game.json` `toolbar.logo` (or game `name` & `icon`). |
 | `manual` | `string \| object` | URL string or `{ label?, url, modal: true, title? }` (opens inside the full-screen iframe modal with a `New Tab` button that closes the modal on click), or `{ label?, onClick }`. |
 | `links` | `Array<object>` | Extra buttons or links: `{ id?, label?, icon?, url?, onClick?, title?, active?, variant? }`. |
 | `zoom` | `object \| null` | Board zoom slider: `{ min?, max?, step?, value, onChange(val), onReset? }`. Clicking the percentage resets zoom via `onReset` (or resets to `1`). |

@@ -763,12 +763,16 @@ export function renderDefaultGamePlaceholder(container, matchConfig) {
  * @param {object} [matchConfig]
  */
 export async function syncMatchParty(matchConfig) {
-  // If already attached to an active party session, preserve the room across matches
-  if (state.currentParty && state.currentMember) return;
-
   const cfg = matchConfig || state.activeMatch;
   if (!cfg) return;
   const matchId = cfg.matchID || cfg.matchId;
+
+  // Preserve active party lounge rooms (FD-*) across matches, and avoid re-syncing the same match group
+  if (state.currentParty && state.currentMember) {
+    const isMatchGroup = state.currentParty.code && state.currentParty.code.startsWith('M-');
+    if (!isMatchGroup || state.currentParty.matchId === matchId) return;
+  }
+
   const gameId = cfg.catalogGameId || cfg.gameName || cfg.gameId || 'tic-tac-toe';
   const playerSeat = cfg.playerID !== undefined ? String(cfg.playerID) : '0';
   const memberName = cfg.playerName || getActivePlayerName(`Player ${parseInt(playerSeat, 10) + 1}`);
@@ -858,7 +862,7 @@ export async function handlePlayAgain() {
             const catalogGameId = data.group.selectedGameId || (state.activeMatch && (state.activeMatch.catalogGameId || state.activeMatch.gameName)) || 'tic-tac-toe';
             const game = state.games.find(g => g.id === catalogGameId);
             const transportGameId = getTransportGameId(game || catalogGameId);
-            const numPlayers = Math.max(members.length, 2);
+            const numPlayers = data.group.numPlayers || Math.max(members.length, (game && game.minPlayers) || 2);
             const baseSetup = buildMatchSetupData(game || catalogGameId, 'normal');
             const setupData = { ...baseSetup, ...(data.group.setupData || (state.activeMatch && state.activeMatch.setupData) || {}) };
 
@@ -922,7 +926,7 @@ export async function createDirectRematch(active) {
   const mode = active.mode || (active.setupData && active.setupData.mode) || 'normal';
   const setupData = { ...buildMatchSetupData(game || catalogGameId, mode), ...(active.setupData || {}), mode };
   const isSolo = game && game.maxPlayers === 1;
-  const numPlayers = isSolo ? 1 : 2;
+  const numPlayers = isSolo ? 1 : (active.numPlayers || (game && game.minPlayers) || 2);
   const playerName = active.playerName || getActivePlayerName('Player 1');
   const prevSeat = active.playerID !== undefined ? String(active.playerID) : '0';
   const nextSeat = isSolo ? '0' : (prevSeat === '0' ? '1' : '0');
@@ -997,23 +1001,27 @@ export function updatePlayAgainButton() {
   }
 }
 
+let transitioningMatchId = null;
+
 /**
  * Transition current party into a newly launched match
  * @param {object} group 
  */
 export async function transitionToNewMatch(group) {
   if (!group || !group.matchId || !state.currentMember) return;
+  if (transitioningMatchId === group.matchId) return;
+  if (state.activeMatch && state.activeMatch.matchID === group.matchId) return;
+  transitioningMatchId = group.matchId;
   state.currentParty = group;
 
-  // For 2-player rematches, alternate from the player's seat in the previous match
-  let playerID = '0';
-  if (state.activeMatch && state.activeMatch.playerID !== undefined) {
-    const prevSeat = String(state.activeMatch.playerID);
-    playerID = prevSeat === '0' ? '1' : '0';
-  } else if (group && group.members && state.currentMember) {
-    const myIndex = group.members.findIndex(m => m.id === state.currentMember.id);
-    playerID = String(myIndex >= 0 ? myIndex : (state.currentMember.playerSeat || '0'));
-  }
+  // Use the seat assigned by groupManager.launchGame (which already alternates for 2-player rematches)
+  const myMember = group.members && state.currentMember
+    ? group.members.find(m => m.id === state.currentMember.id)
+    : null;
+  const myIndex = myMember ? group.members.indexOf(myMember) : -1;
+  let playerID = myMember && myMember.playerSeat !== undefined
+    ? String(myMember.playerSeat)
+    : (myIndex >= 0 ? String(myIndex) : '0');
 
   const catalogGameId = group.selectedGameId || (state.activeMatch && (state.activeMatch.catalogGameId || state.activeMatch.gameName)) || 'tic-tac-toe';
   const game = state.games.find(g => g.id === catalogGameId);
@@ -1044,17 +1052,22 @@ export async function transitionToNewMatch(group) {
         credentials = state.activeMatch.credentials;
         assignedSeat = state.activeMatch.playerID;
       } else {
-        // Seat already claimed -> claim opposite seat
-        const altSeat = playerID === '0' ? '1' : '0';
-        const retryRes = await fetch(`/games/${transportGameId}/${group.matchId}/join`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ playerID: altSeat, playerName })
-        });
-        if (retryRes.ok) {
-          const retryData = await retryRes.json();
-          credentials = retryData.playerCredentials;
-          assignedSeat = retryData.playerID !== undefined ? String(retryData.playerID) : altSeat;
+        // Seat already claimed -> find any open seat in the match
+        const totalSeats = group.numPlayers || Math.max((group.members && group.members.length) || 2, (game && game.minPlayers) || 2);
+        for (let s = 0; s < totalSeats; s++) {
+          const altSeat = String(s);
+          if (altSeat === playerID) continue;
+          const retryRes = await fetch(`/games/${transportGameId}/${group.matchId}/join`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerID: altSeat, playerName })
+          });
+          if (retryRes.ok) {
+            const retryData = await retryRes.json();
+            credentials = retryData.playerCredentials;
+            assignedSeat = retryData.playerID !== undefined ? String(retryData.playerID) : altSeat;
+            break;
+          }
         }
       }
     }
@@ -1074,5 +1087,9 @@ export async function transitionToNewMatch(group) {
     updatePlayAgainButton();
   } catch (err) {
     console.error('[PLAY AGAIN] Transition error:', err.message);
+  } finally {
+    if (transitioningMatchId === group.matchId) {
+      transitioningMatchId = null;
+    }
   }
 }

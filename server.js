@@ -161,7 +161,8 @@ router.get('/api/games', async (ctx) => {
   const baseGames = gameLoader.getMetadata({ isAdmin: authResult.isAdmin });
   const publishedGames = authResult.isAdmin ? publishedSandboxStore.getCatalogEntries() : [];
   ctx.body = {
-    games: [...baseGames, ...publishedGames]
+    games: [...baseGames, ...publishedGames],
+    isAdmin: authResult.isAdmin
   };
 });
 
@@ -419,8 +420,22 @@ router.post('/api/groups/:code/play-again', async (ctx) => {
     let group = result.group;
 
     if (result.allPlayAgain && group && group.selectedGameId) {
-      const numPlayers = group.members.length || 2;
-      const setupData = { ...(group.setupData || {}) };
+      let prevMetadata = null;
+      if (group.matchId) {
+        try {
+          const fetched = await mysqlAdapter.fetch(group.matchId, { metadata: true });
+          prevMetadata = fetched && fetched.metadata ? fetched.metadata : null;
+        } catch (_) {}
+      }
+      const prevPlayers = prevMetadata && prevMetadata.players ? Object.values(prevMetadata.players) : [];
+      const prevBots = prevPlayers.filter(p => p && ((p.data && p.data.isBot) || (p.name && p.name.endsWith('(Bot)'))));
+      const metaEntry = gamesMetadata.find(m => m.id === group.selectedGameId);
+      const minPlayers = (metaEntry && metaEntry.minPlayers) || 2;
+      const numPlayers = Math.max(prevPlayers.length || group.numPlayers || group.members.length || minPlayers, minPlayers);
+      const setupData = {
+        ...(prevMetadata && prevMetadata.setupData ? prevMetadata.setupData : {}),
+        ...(group.setupData || {})
+      };
       let transportGameId = group.selectedGameId;
       const sandboxMatch = /^sandbox-(\d+)$/.exec(group.selectedGameId);
       if (sandboxMatch) {
@@ -440,6 +455,36 @@ router.post('/api/groups/:code/play-again', async (ctx) => {
           const createData = await createRes.json();
           const hostMember = group.members.find(m => m.isHost) || group.members[0];
           group = groupManager.launchGame(ctx.params.code, hostMember.id, createData.matchID, true);
+          group.numPlayers = numPlayers;
+          group.setupData = setupData;
+
+          // Auto-fill and attach bot seats if the previous match had bots
+          if (prevBots.length > 0 && transportGameId === 'kred' && kredBotManager) {
+            const humanCount = group.members.length;
+            for (let seatIdx = humanCount; seatIdx < numPlayers; seatIdx++) {
+              const prevBot = prevBots[seatIdx - humanCount];
+              const botName = (prevBot && prevBot.name) || `Bot ${seatIdx + 1} (Bot)`;
+              const botData = (prevBot && prevBot.data) ? { ...prevBot.data, isBot: true } : { isBot: true };
+              try {
+                await fetch(`http://127.0.0.1:${port}/games/${transportGameId}/${createData.matchID}/join`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    playerID: String(seatIdx),
+                    playerName: botName,
+                    data: botData
+                  })
+                });
+              } catch (botJoinErr) {
+                console.warn(`[PLAY AGAIN] Failed to join bot seat ${seatIdx}:`, botJoinErr.message);
+              }
+            }
+            try {
+              await kredBotManager.attachMatchBots(createData.matchID);
+            } catch (botAttachErr) {
+              console.warn('[PLAY AGAIN] Failed to attach match bots:', botAttachErr.message);
+            }
+          }
         }
       } catch (e) {
         console.error('[PLAY AGAIN] Error auto-creating match:', e.message);

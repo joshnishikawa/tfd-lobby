@@ -4,6 +4,7 @@
 
 export const state = {
   currentUser: null,
+  serverIsAdmin: false,
   games: [],
   selectedGameId: null,
   selectedGameMode: {},
@@ -141,6 +142,7 @@ export function showToast(message, type = 'info') {
  * @returns {boolean}
  */
 export function isUserAdmin(user) {
+  if (state.serverIsAdmin) return true;
   if (!user) return false;
   if (user.is_admin === true || user.isAdmin === true) return true;
   if (user.is_super_admin === true || user.isSuperAdmin === true) return true;

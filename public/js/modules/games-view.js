@@ -29,6 +29,7 @@ export async function loadGamesCatalog(isAdmin = null) {
     const url = userIsAdmin ? '/api/games?admin=true' : '/api/games';
     const res = await fetch(url);
     const data = await res.json();
+    state.serverIsAdmin = Boolean(data.isAdmin);
     state.games = data.games || [];
     if (!state.selectedGameId || !state.games.some(g => g.id === state.selectedGameId)) {
       state.selectedGameId = state.games.length > 0 ? state.games[0].id : null;

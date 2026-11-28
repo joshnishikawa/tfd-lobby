@@ -309,13 +309,10 @@ button.match-toolbar-brand {
   height: 36px;
   width: auto;
   display: block;
+  box-sizing: border-box;
   margin: 0;
-  padding: 0;
+  padding: 4px 0;
   object-fit: contain;
-}
-
-.match-toolbar-logo-invert {
-  filter: invert(1) brightness(0.95) sepia(0.12);
 }
 
 .match-toolbar-brand-icon {

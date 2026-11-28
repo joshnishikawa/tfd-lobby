@@ -357,7 +357,7 @@ function renderLogo(logo) {
     const img = document.createElement('img');
     img.src = cfg.src;
     img.alt = cfg.alt || cfg.text || 'Game Logo';
-    img.className = `match-toolbar-logo-img${cfg.invert ? ' match-toolbar-logo-invert' : ''}`;
+    img.className = 'match-toolbar-logo-img';
     if (cfg.height) img.style.height = typeof cfg.height === 'number' ? `${cfg.height}px` : cfg.height;
     wrapper.appendChild(img);
   }

@@ -304,11 +304,6 @@ export function unmountGameClient() {
   // 8. Reset game-configured toolbar slots and clear board mount container DOM
   matchToolbar.bindAudioBridge({ getAudioState: getGameAudioState, setAudioState: setGameAudioState });
   matchToolbar.reset();
-  const codeEl = el('matchToolbarCode');
-  if (codeEl) {
-    codeEl.textContent = '';
-    codeEl.classList.add('hidden');
-  }
   if (container) {
     container.innerHTML = '';
   }
@@ -361,22 +356,6 @@ export function enterMatch(matchConfig) {
     viewBoard.classList.remove('hidden');
   }
   console.log(`[Match] Active match loaded: game="${matchConfig.gameName}", matchID="${matchIdStr}", playerID="${matchConfig.playerID}"`);
-
-  const codeEl = el('matchToolbarCode');
-  if (codeEl) {
-    if (matchIdStr) {
-      codeEl.textContent = `#${matchIdStr}`;
-      codeEl.classList.remove('hidden');
-      codeEl.onclick = () => {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(matchIdStr).then(() => showToast(`Copied game code ${matchIdStr}`, 'success')).catch(() => {});
-        }
-      };
-    } else {
-      codeEl.textContent = '';
-      codeEl.classList.add('hidden');
-    }
-  }
 
   // Sync match party & update Play Again button
   syncMatchParty(matchConfig);
@@ -433,6 +412,8 @@ export function checkActiveMatchBanner() {
     const matchIdVal = activeMatch.matchID || activeMatch.matchId || '';
     const matchShortId = matchIdVal ? matchIdVal.substring(0, 8) : '000';
 
+    const isInParty = Boolean(state.currentParty && state.currentParty.code && !state.currentParty.code.startsWith('M-'));
+
     banner.innerHTML = `
       <div class="active-match-info">
         <span class="active-match-pulse"></span>
@@ -442,9 +423,10 @@ export function checkActiveMatchBanner() {
         <button class="btn-gold btn-sm active-banner-btn" onclick="resumeActiveMatch()">
           <i class="bi bi-play-fill"></i> ${escapeHtml(t('match.resumeMatch'))}
         </button>
+        ${isInParty ? '' : `
         <button class="btn-secondary btn-sm active-banner-btn" onclick="abandonActiveMatch()">
           <i class="bi bi-x-lg"></i> ${escapeHtml(t('match.abandonMatch'))}
-        </button>
+        </button>`}
       </div>
     `;
     banner.classList.remove('hidden');
@@ -511,6 +493,7 @@ export async function abandonActiveMatch() {
     const matchID = activeMatch.matchID || activeMatch.matchId;
     const playerID = activeMatch.playerID !== undefined ? String(activeMatch.playerID) : null;
     const credentials = activeMatch.credentials;
+    if (matchID) state.abandonedMatchId = String(matchID);
 
     // Send leave request to boardgame.io server
     if (gameName && matchID && playerID !== null && credentials) {
@@ -767,7 +750,7 @@ export async function syncMatchParty(matchConfig) {
   if (!cfg) return;
   const matchId = cfg.matchID || cfg.matchId;
 
-  // Preserve active party lounge rooms (FD-*) across matches, and avoid re-syncing the same match group
+  // Preserve active party lounge rooms across matches, and avoid re-syncing the same match group
   if (state.currentParty && state.currentMember) {
     const isMatchGroup = state.currentParty.code && state.currentParty.code.startsWith('M-');
     if (!isMatchGroup || state.currentParty.matchId === matchId) return;
@@ -1028,7 +1011,49 @@ export async function transitionToNewMatch(group) {
   const transportGameId = getTransportGameId(game || catalogGameId);
   const playerName = state.currentMember ? state.currentMember.name : getActivePlayerName(`Player ${parseInt(playerID, 10) + 1}`);
   const mode = (group.setupData && group.setupData.mode) || (state.activeMatch && state.activeMatch.mode) || 'normal';
-  const setupData = { ...buildMatchSetupData(game || catalogGameId, mode), ...(group.setupData || {}) };
+  const isPartyRoom = Boolean(group.code && !group.code.startsWith('M-'));
+  const setupData = {
+    ...buildMatchSetupData(game || catalogGameId, mode),
+    ...(group.setupData || {}),
+    ...(isPartyRoom ? { fromParty: true } : {})
+  };
+
+  // If we already have saved credentials for this match (e.g. after a page refresh), reuse them directly!
+  let savedCreds = null;
+  try {
+    const rawActive = localStorage.getItem('tfd_active_match');
+    if (rawActive) {
+      const parsed = JSON.parse(rawActive);
+      const savedId = parsed && (parsed.matchID || parsed.matchId);
+      if (savedId === group.matchId && parsed.credentials) {
+        savedCreds = parsed;
+      }
+    }
+    if (!savedCreds) {
+      const rawByMatch = localStorage.getItem(`tfd_creds_${group.matchId}`);
+      if (rawByMatch) {
+        const parsed = JSON.parse(rawByMatch);
+        if (parsed && parsed.credentials) savedCreds = parsed;
+      }
+    }
+  } catch (e) {}
+
+  if (savedCreds) {
+    enterMatch({
+      gameName: transportGameId,
+      catalogGameId: game ? game.id : catalogGameId,
+      gameTitle: game ? game.name : catalogGameId,
+      matchID: group.matchId,
+      playerID: String(savedCreds.playerID !== undefined ? savedCreds.playerID : playerID),
+      credentials: savedCreds.credentials,
+      playerName: savedCreds.playerName || playerName,
+      mode: savedCreds.mode || mode,
+      setupData: { ...setupData, ...(savedCreds.setupData || {}) }
+    });
+    updatePlayAgainButton();
+    if (transitioningMatchId === group.matchId) transitioningMatchId = null;
+    return;
+  }
 
   try {
     let joinRes = await fetch(`/games/${transportGameId}/${group.matchId}/join`, {
@@ -1070,6 +1095,11 @@ export async function transitionToNewMatch(group) {
           }
         }
       }
+    }
+
+    if (!credentials) {
+      console.warn(`[PARTY TRANSITION] Could not acquire credentials for match ${group.matchId}; skipping mount`);
+      return;
     }
 
     showToast('Starting new match!', 'success');

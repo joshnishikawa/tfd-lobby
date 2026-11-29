@@ -13,7 +13,8 @@ import {
   getTransportGameId,
   getSelectedGameOptions,
   buildMatchSetupData,
-  matchesCatalogGame
+  matchesCatalogGame,
+  resolveGameLogoSrc
 } from './state.js';
 import { refreshTables } from './tables-modals.js';
 import { enterMatch, abandonActiveMatch } from './match-manager.js';
@@ -208,11 +209,16 @@ export function renderGamesCatalog() {
       </div>
     `;
 
+    const logoSrc = resolveGameLogoSrc(game);
+    const titleHtml = logoSrc
+      ? `<img src="${escapeHtml(logoSrc)}" alt="${escapeHtml(game.name)}" class="game-card-logo">`
+      : `<h3 class="game-card-title">${escapeHtml(game.name)}</h3>`;
+
     return `
       <div class="game-card consolidated-card" id="gameCard_${game.id}">
         <div class="game-card-header">
           <div class="game-title-group">
-            <h3 class="game-card-title">${escapeHtml(game.name)}</h3>
+            ${titleHtml}
             ${adminBadgeHtml}
           </div>
           ${playerSelectHtml}

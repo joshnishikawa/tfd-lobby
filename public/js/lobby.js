@@ -42,6 +42,7 @@ import {
   renderActiveParty,
   handleToggleReady,
   handleHostGameChange,
+  handleHostOptionsChange,
   handleLaunchPartyGame,
   startPartyPolling,
   handleLeaveGroup,
@@ -167,6 +168,7 @@ window.handleCreateGroup = handleCreateGroup;
 window.handleJoinGroup = handleJoinGroup;
 window.handleToggleReady = handleToggleReady;
 window.handleHostGameChange = handleHostGameChange;
+window.handleHostOptionsChange = handleHostOptionsChange;
 window.handleLaunchPartyGame = handleLaunchPartyGame;
 window.handleLeaveGroup = handleLeaveGroup;
 window.copyPartyCode = copyPartyCode;

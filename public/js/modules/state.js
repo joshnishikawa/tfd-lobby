@@ -15,6 +15,7 @@ export const state = {
   currentMember: null, // our member in the party
   partyPollTimer: null,
   activeMatch: null, // { gameName, matchID, playerID, credentials }
+  abandonedMatchId: null,
   boardgameClient: null,
   tablesPollTimer: null,
   isMatchOver: false,
@@ -72,6 +73,9 @@ export function saveGuestName(name) {
     }
   } catch (e) {}
   syncPlayerNameUI();
+  window.dispatchEvent(new CustomEvent('tfd-player-name-change', {
+    detail: { name: getActivePlayerName() }
+  }));
 }
 
 /**
@@ -217,6 +221,18 @@ export function buildMatchSetupData(gameOrId, mode = 'normal', options = null) {
     if (m) setupData.publishedSandboxId = Number(m[1]);
   }
   return setupData;
+}
+
+/**
+ * Resolve logo image URL for a game module
+ * @param {object | null} game
+ * @returns {string}
+ */
+export function resolveGameLogoSrc(game) {
+  const src = game && game.logo && game.logo.src ? String(game.logo.src) : '';
+  if (!src) return '';
+  if (/^(https?:)?\/\//.test(src) || src.startsWith('/')) return src;
+  return `/game_modules/${encodeURIComponent(game.dirName || game.id)}/${src.replace(/^\/+/, '')}`;
 }
 
 /**

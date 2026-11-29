@@ -9,7 +9,7 @@
  *   Right:  [Other Links...] [Manual] [⚙ DevTools (incl. Save / Load State)]
  */
 
-import { state, el, escapeHtml, isUserAdmin } from './state.js';
+import { state, el, escapeHtml, isUserAdmin, showToast } from './state.js';
 import { getLanguage, setLanguage } from './i18n.js';
 import { renderArrangePanel, resetArrangePanel } from './arrange-tool.js';
 
@@ -577,6 +577,25 @@ function renderDevTools(devTools, options = {}) {
       label: activeSaveLoad.label || 'Save / Load State',
       icon: 'bi-floppy',
       onClick: () => openSaveLoadModal()
+    });
+  }
+
+  const matchIdStr = state.activeMatch && (state.activeMatch.matchID || state.activeMatch.matchId)
+    ? String(state.activeMatch.matchID || state.activeMatch.matchId)
+    : '';
+  if (matchIdStr) {
+    items.push({
+      label: `#${matchIdStr}`,
+      icon: 'bi-clipboard',
+      title: 'Copy Match ID',
+      divider: items.length > 0,
+      onClick: () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(matchIdStr)
+            .then(() => showToast(`Copied match ID #${matchIdStr}`, 'success'))
+            .catch(() => {});
+        }
+      }
     });
   }
 

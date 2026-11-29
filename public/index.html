@@ -80,7 +80,7 @@
             <div class="form-group">
               <label for="inputPartyCode" data-i18n="party.partyCode">Party Code:</label>
               <div class="join-input-group">
-                <input type="text" id="inputPartyCode" class="form-control" placeholder="e.g. FD-1234" data-i18n-placeholder="party.codePlaceholder" maxlength="10" autocomplete="off" />
+                <input type="text" id="inputPartyCode" class="form-control" placeholder="e.g. 1234" data-i18n-placeholder="party.codePlaceholder" maxlength="10" autocomplete="off" />
                 <button class="btn-gold" onclick="handleJoinGroup()">
                   <i class="bi bi-arrow-right-circle-fill"></i> <span data-i18n="party.joinBtn">Join</span>
                 </button>
@@ -106,59 +106,68 @@
       </div>
 
       <!-- Active Party Lounge Room (shown when inside a party) -->
-      <div id="activePartyLounge" class="party-lounge-panel hidden">
-        <div class="lounge-header">
-          <div class="lounge-title-col">
-            <span class="lounge-label" data-i18n="party.partyBadge">PARTY</span>
-            <div class="room-code-badge">
-              <span id="loungeRoomCode">FD-0000</span>
-              <button class="btn-copy" onclick="copyPartyCode()" title="Copy Code" data-i18n-title="party.copyCodeTitle">
-                <i class="bi bi-clipboard"></i>
+      <div id="activePartyLounge" class="party-lounge-wrapper hidden">
+        <!-- Top Party Panel -->
+        <div class="party-lounge-panel">
+          <div class="lounge-header">
+            <div class="lounge-title-col">
+              <span class="lounge-label" data-i18n="party.partyBadge">PARTY</span>
+              <div class="room-code-badge">
+                <span id="loungeRoomCode">0000</span>
+                <button class="btn-copy" onclick="copyPartyCode()" title="Copy Code" data-i18n-title="party.copyCodeTitle">
+                  <i class="bi bi-clipboard"></i>
+                </button>
+              </div>
+              <label class="ready-switch" id="btnToggleReady" title="Toggle Ready Status">
+                <input type="checkbox" id="readySwitchInput" onchange="handleToggleReady()" />
+                <span class="ready-switch-track">
+                  <span class="ready-switch-thumb"></span>
+                </span>
+                <span class="ready-switch-label" id="btnToggleReadyText" data-i18n="party.notReady">Not Ready</span>
+              </label>
+              <button class="btn-leave-party" onclick="handleLeaveGroup()">
+                <i class="bi bi-box-arrow-left"></i> <span data-i18n="party.leaveParty">Leave Party</span>
               </button>
             </div>
-          </div>
-          <div class="lounge-header-actions">
-            <button class="btn-ready" id="btnToggleReady" onclick="handleToggleReady()">
-              <i class="bi bi-check-circle"></i> <span id="btnToggleReadyText" data-i18n="party.readyUp">Ready Up</span>
-            </button>
-            <button class="btn-leave-party" onclick="handleLeaveGroup()">
-              <i class="bi bi-box-arrow-left"></i> <span data-i18n="party.leaveParty">Leave Party</span>
-            </button>
-          </div>
-        </div>
 
-        <div class="lounge-body-grid">
-          <!-- Members Column -->
-          <div class="lounge-members-card">
-            <h4><i class="bi bi-people-fill text-gold"></i> <span id="loungeMembersHeader">Party Members</span> (<span id="loungeMemberCount">1</span>)</h4>
-            <div class="members-roster" id="loungeMembersList">
-              <!-- Dynamically populated -->
-            </div>
-            <p class="launch-hint" id="launchHintText" data-i18n="party.waitingReady">Waiting for all players to be ready...</p>
-          </div>
-
-          <!-- Game Selection & Launch Column -->
-          <div class="lounge-game-card">
-            <button class="btn-launch-game" id="btnLaunchPartyGame" onclick="handleLaunchPartyGame()">
-              <i class="bi bi-play-circle-fill"></i> <span data-i18n="party.launchGame">Launch Game</span>
-            </button>
-            
-            <div class="host-game-selector" id="hostGameSelectorArea">
-              <label for="selectPartyGame"><i class="bi bi-dice-5 text-gold"></i> <span data-i18n="party.selectGameLabel">Select Game:</span></label>
-              <select id="selectPartyGame" onchange="handleHostGameChange(this.value)">
-                <!-- Dynamically populated -->
-              </select>
-            </div>
-
-            <div class="selected-game-preview" id="partyGamePreview">
-              <h5 id="partyGameName">Loading games...</h5>
-              <p id="partyGameDesc">Please wait while game modules load.</p>
-              <div class="game-requirements" id="partyGameReqs">
-                <i class="bi bi-info-circle"></i> Selecting game...
+            <!-- Selected Game Banner (inline center) -->
+            <div class="party-selected-banner" id="partySelectedBanner">
+              <div class="party-banner-visual" id="partyBannerVisual">
+                <i class="bi bi-dice-5-fill"></i>
+              </div>
+              <div class="party-banner-info">
+                <div class="party-banner-title-row">
+                  <h4 class="party-banner-title" id="partyGameName">Loading games...</h4>
+                  <div class="party-banner-meta" id="partyGameReqs">
+                    <i class="bi bi-info-circle"></i> Selecting game...
+                  </div>
+                </div>
+                <p class="launch-hint" id="launchHintText" data-i18n="party.waitingReady">Waiting for all players to be ready...</p>
               </div>
             </div>
 
+            <div class="lounge-header-actions">
+              <button class="btn-launch-game" id="btnLaunchPartyGame" onclick="handleLaunchPartyGame()">
+                <i class="bi bi-play-circle-fill"></i> <span data-i18n="party.launchGame">Launch Game</span>
+              </button>
+            </div>
           </div>
+
+          <!-- Party Members Strip -->
+          <div class="lounge-members-section">
+            <h5 class="lounge-members-title">
+              <i class="bi bi-people-fill text-gold"></i>
+              <span id="loungeMembersHeader">Party Members</span> (<span id="loungeMemberCount">1</span>)
+            </h5>
+            <div class="members-roster members-roster-grid" id="loungeMembersList">
+              <!-- Dynamically populated -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Games Grid (same layout as Quick Match, shown for host) -->
+        <div class="games-grid party-games-grid" id="partyGamesGrid">
+          <!-- Dynamically injected consolidated game cards -->
         </div>
       </div>
     </section>
@@ -176,7 +185,6 @@
           <button type="button" class="btn-pill match-toolbar-btn hidden" id="matchToolbarNewGame" title="Start a new game">
             <i class="bi bi-plus-circle"></i> <span>New Game</span>
           </button>
-          <button type="button" class="btn-pill match-toolbar-code hidden" id="matchToolbarCode" title="Game Code (click to copy)"></button>
           <div class="match-toolbar-slot match-toolbar-zoom hidden" id="matchToolbarZoom"></div>
         </div>
         <div class="match-toolbar-group match-toolbar-center">

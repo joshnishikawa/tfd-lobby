@@ -29,6 +29,9 @@ const matchRecorder = new MatchRecorder();
 const origSetState = mysqlAdapter.setState.bind(mysqlAdapter);
 mysqlAdapter.setState = async (matchID, state, deltalog) => {
   await origSetState(matchID, state, deltalog);
+  if (state && state.ctx && state.ctx.gameover) {
+    groupManager.resetMatchStatus(matchID);
+  }
   if (matchRecorder.enabled && state && state.ctx && state.ctx.gameover) {
     try {
       const { metadata } = await mysqlAdapter.fetch(matchID, { metadata: true });
@@ -239,6 +242,7 @@ async function cleanOrphanedMatches() {
       const { metadata } = await server.db.fetch(matchId, { metadata: true });
       if (!metadata) {
         await server.db.wipe(matchId);
+        groupManager.resetMatchStatus(matchId);
         wiped.push(matchId);
         continue;
       }
@@ -253,6 +257,7 @@ async function cleanOrphanedMatches() {
         console.log(`[CLEANUP] Wiping empty/bot-only match ${matchId} (${metadata.gameName})`);
         if (kredBotManager) kredBotManager.stopMatchBots(matchId);
         await server.db.wipe(matchId);
+        groupManager.resetMatchStatus(matchId);
         wiped.push(matchId);
         continue;
       }
@@ -262,6 +267,7 @@ async function cleanOrphanedMatches() {
         console.log(`[CLEANUP] Wiping abandoned match ${matchId} (${metadata.gameName}, age: ${Math.round(age / 60000)}m)`);
         if (kredBotManager) kredBotManager.stopMatchBots(matchId);
         await server.db.wipe(matchId);
+        groupManager.resetMatchStatus(matchId);
         wiped.push(matchId);
         continue;
       }
@@ -273,6 +279,7 @@ async function cleanOrphanedMatches() {
         await matchRecorder.recordCompletedMatch(matchId, metadata, state);
         if (kredBotManager) kredBotManager.stopMatchBots(matchId);
         await server.db.wipe(matchId);
+        groupManager.resetMatchStatus(matchId);
         wiped.push(matchId);
         continue;
       }
@@ -370,9 +377,9 @@ router.post('/api/groups/:code/leave', (ctx) => {
 });
 
 router.post('/api/groups/:code/select-game', (ctx) => {
-  const { memberId, gameId, setupData } = ctx.request.body || {};
+  const { memberId, gameId, setupData, numPlayers } = ctx.request.body || {};
   try {
-    const group = groupManager.selectGame(ctx.params.code, memberId, gameId, setupData);
+    const group = groupManager.selectGame(ctx.params.code, memberId, gameId, setupData, numPlayers);
     ctx.body = { group };
   } catch (err) {
     ctx.status = 400;
@@ -391,10 +398,43 @@ router.post('/api/groups/:code/ready', (ctx) => {
   }
 });
 
-router.post('/api/groups/:code/launch', (ctx) => {
+router.post('/api/groups/:code/rename', (ctx) => {
+  const { memberId, name } = ctx.request.body || {};
+  try {
+    const group = groupManager.renameMember(ctx.params.code, memberId, name);
+    ctx.body = { group };
+  } catch (err) {
+    ctx.status = 400;
+    ctx.body = { error: err.message };
+  }
+});
+
+router.post('/api/groups/:code/launch', async (ctx) => {
   const { memberId, matchId, isPlayAgain } = ctx.request.body || {};
   try {
     const group = groupManager.launchGame(ctx.params.code, memberId, matchId, Boolean(isPlayAgain));
+
+    // Party Lounge matches already know who is playing — auto-fill and start bot seats immediately
+    if (group && group.selectedGameId === 'kred' && kredBotManager && matchId) {
+      try {
+        const fetched = await mysqlAdapter.fetch(matchId, { metadata: true });
+        const players = fetched && fetched.metadata && fetched.metadata.players
+          ? Object.values(fetched.metadata.players)
+          : [];
+        const totalSeats = players.length || group.numPlayers || group.members.length;
+        const humanCount = group.members.length;
+        if (totalSeats > humanCount) {
+          const botSeatIds = [];
+          for (let seatIdx = humanCount; seatIdx < totalSeats; seatIdx++) {
+            botSeatIds.push(String(seatIdx));
+          }
+          await kredBotManager.startBotsForMatch(matchId, { seatIds: botSeatIds });
+        }
+      } catch (botErr) {
+        console.warn(`[PARTY LAUNCH] Failed to auto-start KRED bots for ${matchId}:`, botErr.message);
+      }
+    }
+
     ctx.body = { group };
   } catch (err) {
     ctx.status = 400;

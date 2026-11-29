@@ -132,27 +132,285 @@
 }
 
 /* Active Party Lounge Room */
+.party-lounge-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .party-lounge-panel {
   background: var(--color-surface, var(--navy-card));
   border: 1px solid var(--color-border, var(--navy-border-bright));
   border-radius: var(--radius-lg);
-  padding: 1.75rem;
+  padding: 1rem 1.25rem;
   backdrop-filter: blur(10px);
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+  position: relative;
+  overflow: hidden;
+}
+
+.party-lounge-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--gold-gradient);
+  opacity: 0.9;
+}
+
+/* Selected Game Banner inside Party Panel header */
+.party-selected-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.3rem;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  flex: 1;
+}
+
+.party-banner-visual {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--color-primary, var(--gold-primary));
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+.party-banner-logo {
+  height: 36px;
+  width: auto;
+  display: block;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 4px 0;
+  object-fit: contain;
+}
+
+.party-banner-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.party-banner-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.party-banner-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--color-heading, var(--gold-light));
+  margin: 0;
+  line-height: 1.2;
+}
+
+.party-banner-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.party-banner-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.12rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-muted, rgba(255, 255, 255, 0.06));
+  border: 1px solid var(--color-border-strong, rgba(255, 255, 255, 0.14));
+  color: var(--color-text, var(--text-main));
+}
+
+.party-banner-pill.is-bots {
+  background: var(--color-primary-soft, rgba(212, 175, 55, 0.15));
+  border-color: var(--color-primary, rgba(212, 175, 55, 0.4));
+  color: var(--color-primary, var(--gold-light));
+}
+
+.party-selected-banner .launch-hint {
+  text-align: center;
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.lounge-header-actions .btn-launch-game {
+  width: auto;
+  padding: 0.5rem 1rem;
+  margin-bottom: 0;
+  font-size: 0.88rem;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+
+/* Party Members Strip inside Party Panel */
+.lounge-members-section {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.lounge-members-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--color-heading, var(--text-main));
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.members-roster.members-roster-grid {
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0;
+  min-height: 0;
+  flex: 1;
+}
+
+.members-roster.members-roster-grid .member-item {
+  background: var(--color-surface-muted, rgba(255, 255, 255, 0.08));
+  border: 1.5px solid var(--color-border-strong, rgba(212, 175, 55, 0.35));
+  border-radius: var(--radius-md);
+  padding: 0.55rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.4rem;
+  width: 185px;
+  flex: 0 0 185px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.09);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.members-roster.members-roster-grid .member-item:hover {
+  border-color: var(--color-primary, var(--gold-primary));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.members-roster.members-roster-grid .member-name-info {
+  width: 100%;
+  min-width: 0;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--color-heading, var(--text-main));
+}
+
+.members-roster.members-roster-grid .member-name-info > span:first-of-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.members-roster.members-roster-grid .member-name-info i {
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.member-role-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 1.2rem;
+}
+
+.member-role-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-text-muted, var(--text-muted));
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.member-you-tag {
+  font-size: 0.74rem;
+  color: var(--color-text-muted, #94a3b8);
+}
+
+[data-theme="arcade"] .members-roster.members-roster-grid .member-item,
+[data-theme="midnight"] .members-roster.members-roster-grid .member-item,
+[data-theme="casino"] .members-roster.members-roster-grid .member-item {
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Party Games Grid (Quick Match parity) */
+.party-games-grid {
+  margin-bottom: 1.5rem;
+}
+
+.party-game-card.party-card-selected {
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+}
+
+.party-selected-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: var(--color-primary-soft, rgba(212, 175, 55, 0.18));
+  border: 1px solid var(--color-primary, rgba(212, 175, 55, 0.5));
+  color: var(--color-primary, var(--gold-light));
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-full);
+}
+
+.btn-party-selected {
+  background: var(--color-primary-soft, rgba(212, 175, 55, 0.18));
+  border: 1px solid var(--color-primary, rgba(212, 175, 55, 0.55));
+  color: var(--color-primary, var(--gold-light));
+  font-weight: 700;
+  cursor: default;
 }
 
 .lounge-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
   border-bottom: 1px solid var(--color-border, var(--navy-border));
-  padding-bottom: 1.25rem;
-  margin-bottom: 1.5rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.75rem;
 }
 
 .lounge-title-col {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.65rem;
 }
 
@@ -214,32 +472,87 @@
   transition: var(--transition);
 }
 
-.btn-ready {
-  background: rgba(34, 197, 94, 0.15);
-  border: 1px solid rgba(34, 197, 94, 0.4);
-  color: #16a34a;
+.ready-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.44rem 0.85rem;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.25;
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  color: #b45309;
+  transition: var(--transition);
 }
 
-[data-theme="arcade"] .btn-ready,
-[data-theme="midnight"] .btn-ready,
-[data-theme="casino"] .btn-ready {
+[data-theme="arcade"] .ready-switch,
+[data-theme="midnight"] .ready-switch,
+[data-theme="casino"] .ready-switch {
+  color: #fde68a;
+}
+
+.ready-switch:hover {
+  border-color: rgba(245, 158, 11, 0.7);
+}
+
+.ready-switch.active-ready {
+  background: rgba(34, 197, 94, 0.16);
+  border-color: rgba(34, 197, 94, 0.55);
+  color: #15803d;
+}
+
+[data-theme="arcade"] .ready-switch.active-ready,
+[data-theme="midnight"] .ready-switch.active-ready,
+[data-theme="casino"] .ready-switch.active-ready {
   color: #86efac;
 }
 
-.btn-ready:hover {
-  background: rgba(34, 197, 94, 0.28);
-  border-color: rgba(34, 197, 94, 0.6);
+.ready-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }
 
-.btn-ready.active-ready {
+.ready-switch-track {
+  position: relative;
+  width: 34px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: rgba(148, 163, 184, 0.55);
+  transition: background 0.2s ease;
+  flex-shrink: 0;
+}
+
+.ready-switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s ease;
+}
+
+.ready-switch input:checked + .ready-switch-track {
   background: #16a34a;
-  border-color: #16a34a;
-  color: #ffffff;
 }
 
-.btn-ready.active-ready:hover {
-  background: #15803d;
-  border-color: #15803d;
+.ready-switch input:checked + .ready-switch-track .ready-switch-thumb {
+  transform: translateX(16px);
+}
+
+.ready-switch-label {
+  width: 78px;
+  white-space: nowrap;
+  text-align: left;
 }
 
 .btn-leave-party {
@@ -388,6 +701,76 @@
   box-shadow: 0 0 0 3px var(--color-primary-soft, rgba(79, 70, 229, 0.2));
 }
 
+.host-game-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.host-game-options:empty {
+  display: none;
+}
+
+.party-option-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.party-options-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.party-option-card {
+  display: block;
+  background: var(--color-surface, rgba(16, 30, 48, 0.6));
+  border: 1px solid var(--color-border-strong, var(--navy-border));
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.8rem;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+}
+
+.party-option-card:hover {
+  border-color: var(--color-primary, var(--gold-primary));
+}
+
+.party-option-card.active {
+  border-color: var(--color-primary, var(--gold-primary));
+  background: var(--color-primary-soft, rgba(212, 175, 55, 0.1));
+}
+
+.party-option-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.party-option-row input[type="radio"],
+.party-option-row input[type="checkbox"] {
+  accent-color: var(--color-primary, var(--gold-primary));
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.party-option-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-heading, var(--text-main));
+}
+
+.party-option-desc {
+  margin: 0.25rem 0 0 1.5rem;
+  font-size: 0.78rem;
+  color: var(--color-text-muted, var(--text-muted));
+  line-height: 1.35;
+}
+
 .selected-game-preview {
   background: var(--color-surface, rgba(255, 255, 255, 0.03));
   border: 1px solid var(--color-border, rgba(255, 255, 255, 0.06));
@@ -458,6 +841,12 @@
   .party-entry-panel,
   .lounge-body-grid {
     grid-template-columns: 1fr;
+  }
+
+  .party-selected-banner {
+    justify-content: flex-start;
+    flex-basis: 100%;
+    order: 3;
   }
 }
 

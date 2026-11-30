@@ -846,9 +846,11 @@ export function startPartyPolling() {
  */
 export async function handleLeaveGroup() {
   if (!state.currentParty || !state.currentMember) return;
+  const partyCode = state.currentParty.code || '';
+  const isMatchSyncGroup = partyCode.startsWith('M-');
   const partyMatchId = state.currentParty.matchId;
   try {
-    await fetch(`/api/groups/${state.currentParty.code}/leave`, {
+    await fetch(`/api/groups/${partyCode}/leave`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ memberId: state.currentMember.id })
@@ -859,16 +861,18 @@ export async function handleLeaveGroup() {
   clearPartySession();
   clearInterval(state.partyPollTimer);
 
-  const activeMatchId = state.activeMatch && (state.activeMatch.matchID || state.activeMatch.matchId);
-  if (activeMatchId && (!partyMatchId || String(activeMatchId) === String(partyMatchId))) {
-    await abandonActiveMatch();
-  } else {
-    checkActiveMatchBanner();
+  if (!isMatchSyncGroup) {
+    const activeMatchId = state.activeMatch && (state.activeMatch.matchID || state.activeMatch.matchId);
+    if (activeMatchId && (!partyMatchId || String(activeMatchId) === String(partyMatchId))) {
+      await abandonActiveMatch();
+    } else {
+      checkActiveMatchBanner();
+    }
+    showToast('Left party room', 'info');
   }
 
   renderActiveParty();
   updatePlayAgainButton();
-  showToast('Left party room', 'info');
 }
 
 /**

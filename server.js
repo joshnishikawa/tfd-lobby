@@ -262,8 +262,8 @@ async function cleanOrphanedMatches() {
         continue;
       }
 
-      // 2. Matches where all players are disconnected (abandoned) and inactive for 2 hours
-      if (connectedPlayers.length === 0 && age > 2 * 60 * 60 * 1000) {
+      // 2. Matches where all players are disconnected (abandoned) and inactive for 24 hours
+      if (connectedPlayers.length === 0 && age > 24 * 60 * 60 * 1000) {
         console.log(`[CLEANUP] Wiping abandoned match ${matchId} (${metadata.gameName}, age: ${Math.round(age / 60000)}m)`);
         if (kredBotManager) kredBotManager.stopMatchBots(matchId);
         await server.db.wipe(matchId);

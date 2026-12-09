@@ -2,7 +2,20 @@
  * The Flying Dutchmen - Games Catalog & Quick Match Flow
  */
 
-import { state, el, escapeHtml, promptForName, showToast, isUserAdmin, isSinglePlayerGame } from './state.js';
+import {
+  state,
+  el,
+  escapeHtml,
+  promptForName,
+  showToast,
+  isUserAdmin,
+  isSinglePlayerGame,
+  getTransportGameId,
+  getSelectedGameOptions,
+  buildMatchSetupData,
+  matchesCatalogGame,
+  resolveGameLogoSrc
+} from './state.js';
 import { refreshTables } from './tables-modals.js';
 import { enterMatch, abandonActiveMatch } from './match-manager.js';
 import { t } from './i18n.js';
@@ -17,6 +30,7 @@ export async function loadGamesCatalog(isAdmin = null) {
     const url = userIsAdmin ? '/api/games?admin=true' : '/api/games';
     const res = await fetch(url);
     const data = await res.json();
+    state.serverIsAdmin = Boolean(data.isAdmin);
     state.games = data.games || [];
     if (!state.selectedGameId || !state.games.some(g => g.id === state.selectedGameId)) {
       state.selectedGameId = state.games.length > 0 ? state.games[0].id : null;
@@ -46,6 +60,23 @@ export function selectGameMode(gameId, modeId) {
       }
     }
   });
+}
+
+/**
+ * Toggle a boolean game option for a game
+ * @param {string} gameId
+ * @param {string} optionId
+ * @param {boolean} checked
+ */
+export function toggleGameOption(gameId, optionId, checked) {
+  if (!state.selectedGameOptions[gameId]) {
+    state.selectedGameOptions[gameId] = getSelectedGameOptions(gameId);
+  }
+  state.selectedGameOptions[gameId][optionId] = Boolean(checked);
+  const optEl = el(`gameOpt_${optionId}_${gameId}`);
+  if (optEl) {
+    optEl.classList.toggle('active', Boolean(checked));
+  }
 }
 
 /**
@@ -85,10 +116,28 @@ export function renderGamesCatalog() {
     ` : `<span class="game-players-badge"><i class="bi bi-person"></i> ${playerCounts[0] === 1 ? t('catalog.singlePlayer', { defaultValue: '1 Player' }) : t('catalog.playersCount', { count: playerCounts[0] })}</span>`;
 
     let modes = game.modes || [];
+    const options = Array.isArray(game.options) ? game.options : [];
     const defaultMode = (modes.find(m => m.isDefault) || modes[0] || {}).id || 'normal';
     const selectedMode = state.selectedGameMode[game.id] || defaultMode;
+    const selectedOpts = getSelectedGameOptions(game);
 
-    const modeSelectorHtml = modes.length > 0 ? `
+    const modeSelectorHtml = options.length > 0 ? `
+      <div class="mode-options-grid">
+        ${options.map(opt => {
+          const isChecked = Boolean(selectedOpts[opt.id]);
+          const optTitle = t(`catalog.options.${opt.id}`, { defaultValue: opt.name });
+          return `
+            <label class="mode-option-card ${isChecked ? 'active' : ''}" id="gameOpt_${opt.id}_${game.id}">
+              <div class="mode-radio-row" style="margin-bottom: ${opt.description ? '0.3rem' : '0'};">
+                <input type="checkbox" name="gameOpt_${game.id}_${escapeHtml(opt.id)}" value="${escapeHtml(opt.id)}" ${isChecked ? 'checked' : ''} onchange="toggleGameOption('${game.id}', '${opt.id}', this.checked)">
+                <span class="mode-title">${escapeHtml(optTitle)}</span>
+              </div>
+              ${opt.description ? `<p class="mode-desc">${escapeHtml(opt.description)}</p>` : ''}
+            </label>
+          `;
+        }).join('')}
+      </div>
+    ` : modes.length > 0 ? `
       <div class="mode-options-grid">
         ${modes.map(mode => {
           const modeTitle = t(`catalog.modes.${mode.id}`, { defaultValue: mode.name });
@@ -107,8 +156,8 @@ export function renderGamesCatalog() {
 
     const gameDesc = t(`catalog.descriptions.${game.id}`, { defaultValue: game.description });
     const adminBadgeHtml = (game.enabled === false) ? `
-      <span class="game-admin-badge" title="Hidden from regular users via games.config.json">
-        <i class="bi bi-shield-lock-fill"></i> Admin Only
+      <span class="game-admin-badge" title="${game.isPublishedSandbox ? 'Published Sandbox (Admin Only)' : 'Hidden from regular users via games.config.json'}">
+        <i class="bi bi-shield-lock-fill"></i> Admin Only${game.isPublishedSandbox ? ' • Published Sandbox' : ''}
       </span>
     ` : '';
 
@@ -160,11 +209,16 @@ export function renderGamesCatalog() {
       </div>
     `;
 
+    const logoSrc = resolveGameLogoSrc(game);
+    const titleHtml = logoSrc
+      ? `<img src="${escapeHtml(logoSrc)}" alt="${escapeHtml(game.name)}" class="game-card-logo">`
+      : `<h3 class="game-card-title">${escapeHtml(game.name)}</h3>`;
+
     return `
       <div class="game-card consolidated-card" id="gameCard_${game.id}">
         <div class="game-card-header">
           <div class="game-title-group">
-            <h3 class="game-card-title">${escapeHtml(game.name)}</h3>
+            ${titleHtml}
             ${adminBadgeHtml}
           </div>
           ${playerSelectHtml}
@@ -218,18 +272,23 @@ export async function handleQuickMatch(targetGameId) {
   const game = state.games.find(g => g.id === gameId);
   if (!game) return;
 
-  const playerName = state.currentUser ? state.currentUser.username : promptForName();
+  const playerName = promptForName();
   if (!playerName) return;
 
   const modes = game.modes || [];
+  const options = Array.isArray(game.options) ? game.options : [];
   const defaultMode = (modes.find(m => m.isDefault) || modes[0] || {}).id || 'normal';
   const selectedMode = (state.selectedGameMode && state.selectedGameMode[game.id]) || defaultMode;
+  const selectedOptions = getSelectedGameOptions(game);
 
   const selectElem = el(`playerCountSelect_${game.id}`);
   const numPlayers = selectElem ? parseInt(selectElem.value, 10) : (state.selectedPlayerCount && state.selectedPlayerCount[game.id]) || (game.playerCounts ? game.playerCounts[0] : (game.minPlayers || 2));
 
   const modeObj = modes.find(m => m.id === selectedMode);
-  const modeLabel = modeObj ? modeObj.name : selectedMode;
+  const activeOptionLabels = options.filter(o => selectedOptions[o.id]).map(o => o.name.split(' (')[0]);
+  const modeLabel = options.length > 0
+    ? (activeOptionLabels.length > 0 ? activeOptionLabels.join(', ') : 'Standard')
+    : (modeObj ? modeObj.name : selectedMode);
 
   // 1. If player already has an active match for this game, resume it directly!
   let activeMatch = state.activeMatch;
@@ -258,17 +317,26 @@ export async function handleQuickMatch(targetGameId) {
     showToast(`Searching for open ${game.name} match (${modeLabel}, ${numPlayers}P)...`, 'info');
   }
 
+  const transportGameId = getTransportGameId(game);
+  const setupData = buildMatchSetupData(game, selectedMode, selectedOptions);
+
   try {
-    const res = await fetch(`/games/${game.id}`);
+    const res = await fetch(`/games/${transportGameId}`);
     const data = await res.json();
     const matches = data.matches || [];
 
-    // Find match with open seat that matches chosen options (mode, player count)
+    // Find match with open seat that matches chosen options (mode/options, player count, publishedSandboxId)
     for (const m of matches) {
       if (m.gameover) continue;
+      if (!matchesCatalogGame(m, game)) continue;
 
       const matchMode = (m.setupData && m.setupData.mode) || 'normal';
-      if (matchMode !== selectedMode) continue;
+      if (options.length > 0) {
+        const sameOptions = options.every(o => Boolean(m.setupData && m.setupData[o.id]) === Boolean(selectedOptions[o.id]));
+        if (!sameOptions) continue;
+      } else if (matchMode !== selectedMode) {
+        continue;
+      }
 
       const totalSeats = (m.players || []).length;
       if (totalSeats !== numPlayers) continue;
@@ -284,7 +352,7 @@ export async function handleQuickMatch(targetGameId) {
       const openSlot = (m.players || []).findIndex(p => !p.name);
       if (openSlot !== -1) {
         // Join this match!
-        const joinRes = await fetch(`/games/${game.id}/${m.matchID}/join`, {
+        const joinRes = await fetch(`/games/${transportGameId}/${m.matchID}/join`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -296,12 +364,15 @@ export async function handleQuickMatch(targetGameId) {
           const joinData = await joinRes.json();
           showToast(`Joined open match #${m.matchID.substring(0, 8)}!`, 'success');
           enterMatch({
-            gameName: game.id,
+            gameName: transportGameId,
+            catalogGameId: game.id,
+            gameTitle: game.name,
             matchID: m.matchID,
             playerID: String(openSlot),
             credentials: joinData.playerCredentials,
             playerName,
-            mode: matchMode
+            mode: matchMode,
+            setupData: m.setupData || setupData
           });
           return;
         }
@@ -309,19 +380,19 @@ export async function handleQuickMatch(targetGameId) {
     }
 
     // No open table found with matching options -> Create one automatically!
-    const createRes = await fetch(`/games/${game.id}/create`, {
+    const createRes = await fetch(`/games/${transportGameId}/create`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         numPlayers,
-        setupData: { mode: selectedMode }
+        setupData
       })
     });
     if (!createRes.ok) throw new Error('Failed to create match');
     const createData = await createRes.json();
 
     // Join as player 0
-    const joinRes = await fetch(`/games/${game.id}/${createData.matchID}/join`, {
+    const joinRes = await fetch(`/games/${transportGameId}/${createData.matchID}/join`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -337,12 +408,15 @@ export async function handleQuickMatch(targetGameId) {
       : `Created new table #${createData.matchID.substring(0, 8)}. Waiting for opponent...`;
     showToast(startMsg, 'info');
     enterMatch({
-      gameName: game.id,
+      gameName: transportGameId,
+      catalogGameId: game.id,
+      gameTitle: game.name,
       matchID: createData.matchID,
       playerID: '0',
       credentials: joinData.playerCredentials,
       playerName,
-      mode: selectedMode
+      mode: selectedMode,
+      setupData
     });
   } catch (err) {
     showToast('Quick match error: ' + err.message, 'error');

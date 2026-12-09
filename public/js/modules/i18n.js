@@ -21,8 +21,8 @@ const LOCALES = {
       "forum": "Forum",
       "profile": "Profile",
       "settings": "Settings",
-      "logout": "Sign Out",
-      "login": "Sign In",
+      "logout": "Logout",
+      "login": "Login",
       "signup": "Sign Up",
       "teams": "Teams",
       "champions": "Champions",
@@ -40,19 +40,6 @@ const LOCALES = {
       "casino": "Casino"
     },
     "games": {
-      "kred": {
-        "name": "KRED",
-        "description": "Strategic tile game of deception and manipulation",
-        "tagline": "You can't trust anyone, not even yourself!",
-        "players": "3-5 Players",
-        "duration": "30-60 minutes"
-      },
-      "tfd": {
-        "name": "The Flying Dutchmen",
-        "description": "Deduction game",
-        "players": "4-8 Players",
-        "duration": "20-40 minutes"
-      },
       "image": "Image",
       "gameName": "Game Name",
       "players": "Players",
@@ -60,12 +47,6 @@ const LOCALES = {
       "maxPlayers": "Max Players",
       "playCount": "Play Count",
       "searchPlaceholder": "Search games..."
-    },
-    "gameOptions": {
-      "kred": {
-        "draftTiles": "Draft Tiles",
-        "draftTilesDesc": "Players draft tiles at game start (uncheck for random tiles)"
-      }
     },
     "messages": {
       "welcome": "Welcome, {{name}}!",
@@ -122,8 +103,8 @@ const LOCALES = {
       "tagline": "Since 2018, we always have our game faces on.",
       "lobby": {
         "title": "Game Lobby",
-        "desc": "Create or join multiplayer rooms for KRED and Dutchmen games.",
-        "descMobile": "Multiplayer rooms & KRED"
+        "desc": "Create or join multiplayer rooms for The Flying Dutchmen games.",
+        "descMobile": "Multiplayer rooms & games"
       },
       "forum": {
         "title": "Community Forum",
@@ -568,10 +549,6 @@ const LOCALES = {
         "normal": "Normal",
         "ultimate": "Ultimate"
       },
-      "descriptions": {
-        "tic-tac-toe": "Classic 3x3 grid game and Ultimate 9-grid variant.",
-        "kred": "Multiplayer board game of deception, political influence, and strategy."
-      },
       "devTools": "Admin Dev & Test Tools"
     },
     "tables": {
@@ -711,6 +688,19 @@ const LOCALES = {
     },
     "lobby": {
       "title": "Game Lobby"
+    },
+    "settings": {
+      "title": "Account Settings",
+      "subtitle": "Manage your account details, preferences, and security.",
+      "accountOverview": "Account Overview",
+      "verified": "Verified",
+      "role": "Role",
+      "memberSince": "Member Since",
+      "preferences": "Preferences",
+      "preferredLanguage": "Preferred Language",
+      "saveLanguage": "Save",
+      "changePassword": "Change Password",
+      "currentPassword": "Current Password"
     }
   },
   "es": {
@@ -749,19 +739,6 @@ const LOCALES = {
       "casino": "Casino"
     },
     "games": {
-      "kred": {
-        "name": "KRED",
-        "description": "Juego estratégico de fichas, engaño y manipulación",
-        "tagline": "¡No puedes confiar en nadie, ni siquiera en ti mismo!",
-        "players": "3-5 Jugadores",
-        "duration": "30-60 minutos"
-      },
-      "tfd": {
-        "name": "The Flying Dutchmen",
-        "description": "Juego de deducción",
-        "players": "4-8 Jugadores",
-        "duration": "20-40 minutos"
-      },
       "image": "Imagen",
       "gameName": "Nombre del Juego",
       "players": "Jugadores",
@@ -769,12 +746,6 @@ const LOCALES = {
       "maxPlayers": "Máx. Jugadores",
       "playCount": "Partidas Jugadas",
       "searchPlaceholder": "Buscar juegos..."
-    },
-    "gameOptions": {
-      "kred": {
-        "draftTiles": "Seleccionar Fichas",
-        "draftTilesDesc": "Los jugadores seleccionan fichas al inicio (desmarcar para fichas aleatorias)"
-      }
     },
     "messages": {
       "welcome": "¡Bienvenido, {{name}}!",
@@ -831,8 +802,8 @@ const LOCALES = {
       "tagline": "Desde 2018, siempre tenemos nuestra mejor cara para el juego.",
       "lobby": {
         "title": "Sala de Juegos",
-        "desc": "Crea o únete a salas multijugador para KRED y juegos de Dutchmen.",
-        "descMobile": "Salas multijugador y KRED"
+        "desc": "Crea o únete a salas multijugador para juegos de The Flying Dutchmen.",
+        "descMobile": "Salas multijugador y juegos"
       },
       "forum": {
         "title": "Foro de la Comunidad",
@@ -1277,10 +1248,6 @@ const LOCALES = {
         "normal": "Normal",
         "ultimate": "Ultimate"
       },
-      "descriptions": {
-        "tic-tac-toe": "Juego clásico de cuadrícula 3x3 y variante Ultimate de 9 cuadrículas.",
-        "kred": "Juego de mesa multijugador de engaño, influencia política y estrategia."
-      },
       "devTools": "Herramientas de Desarrollo y Pruebas"
     },
     "tables": {
@@ -1420,6 +1387,19 @@ const LOCALES = {
     },
     "lobby": {
       "title": "Sala de Juegos"
+    },
+    "settings": {
+      "title": "Configuración de la Cuenta",
+      "subtitle": "Administra los detalles de tu cuenta, preferencias y seguridad.",
+      "accountOverview": "Resumen de la Cuenta",
+      "verified": "Verificado",
+      "role": "Rol",
+      "memberSince": "Miembro Desde",
+      "preferences": "Preferencias",
+      "preferredLanguage": "Idioma Preferido",
+      "saveLanguage": "Guardar",
+      "changePassword": "Cambiar Contraseña",
+      "currentPassword": "Contraseña Actual"
     }
   },
   "ja": {
@@ -1458,19 +1438,6 @@ const LOCALES = {
       "casino": "カジノ"
     },
     "games": {
-      "kred": {
-        "name": "KRED",
-        "description": "欺瞞と操作の戦略タイルゲーム",
-        "tagline": "誰も信用できない、自分さえも！",
-        "players": "3〜5人",
-        "duration": "30〜60分"
-      },
-      "tfd": {
-        "name": "The Flying Dutchmen",
-        "description": "推理ゲーム",
-        "players": "4〜8人",
-        "duration": "20〜40分"
-      },
       "image": "画像",
       "gameName": "ゲーム名",
       "players": "プレイヤー",
@@ -1478,12 +1445,6 @@ const LOCALES = {
       "maxPlayers": "最大人数",
       "playCount": "プレイ回数",
       "searchPlaceholder": "ゲームを検索..."
-    },
-    "gameOptions": {
-      "kred": {
-        "draftTiles": "タイルドラフト",
-        "draftTilesDesc": "ゲーム開始時にプレイヤーがタイルをドラフト（チェックを外すとランダムタイル）"
-      }
     },
     "messages": {
       "welcome": "ようこそ、{{name}}さん！",
@@ -1540,8 +1501,8 @@ const LOCALES = {
       "tagline": "2018年以来、私たちは常に勝負の顔をしています。",
       "lobby": {
         "title": "ゲームロビー",
-        "desc": "KREDやDutchmenゲームのマルチプレイヤー部屋を作成・参加。",
-        "descMobile": "マルチプレイヤー部屋＆KRED"
+        "desc": "The Flying Dutchmenゲームのマルチプレイヤー部屋を作成・参加。",
+        "descMobile": "マルチプレイヤー部屋＆ゲーム"
       },
       "forum": {
         "title": "コミュニティフォーラム",
@@ -1986,10 +1947,6 @@ const LOCALES = {
         "normal": "通常",
         "ultimate": "アルティメット"
       },
-      "descriptions": {
-        "tic-tac-toe": "クラシックな3x3グリッドゲームと9マスのアルティメットバリアント。",
-        "kred": "欺瞞、政治的影響力、戦略のマルチプレイヤーボードゲーム。"
-      },
       "devTools": "開発・テストツール"
     },
     "tables": {
@@ -2129,6 +2086,19 @@ const LOCALES = {
     },
     "lobby": {
       "title": "ゲームロビー"
+    },
+    "settings": {
+      "title": "アカウント設定",
+      "subtitle": "アカウント情報、設定、セキュリティを管理します。",
+      "accountOverview": "アカウント概要",
+      "verified": "認証済み",
+      "role": "ロール",
+      "memberSince": "登録日",
+      "preferences": "環境設定",
+      "preferredLanguage": "優先言語",
+      "saveLanguage": "保存",
+      "changePassword": "パスワード変更",
+      "currentPassword": "現在のパスワード"
     }
   }
 };

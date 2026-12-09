@@ -2,7 +2,19 @@
  * The Flying Dutchmen - Tables Listing & Table Modals
  */
 
-import { state, el, escapeHtml, showToast, isSinglePlayerGame } from './state.js';
+import {
+  state,
+  el,
+  escapeHtml,
+  showToast,
+  isSinglePlayerGame,
+  getActivePlayerName,
+  saveGuestName,
+  syncPlayerNameUI,
+  getTransportGameId,
+  buildMatchSetupData,
+  matchesCatalogGame
+} from './state.js';
 import { enterMatch, abandonActiveMatch, resumeActiveMatch } from './match-manager.js';
 import { t } from './i18n.js';
 
@@ -35,8 +47,10 @@ export async function refreshTables(targetGameId) {
     const list = el(`tablesList_${gameId}`);
     if (!list) continue;
 
+    const transportGameId = getTransportGameId(game || gameId);
+
     try {
-      const res = await fetch(`/games/${gameId}`);
+      const res = await fetch(`/games/${transportGameId}`);
       if (!res.ok) {
         if (section) section.classList.add('hidden');
         list.innerHTML = '';
@@ -45,9 +59,10 @@ export async function refreshTables(targetGameId) {
       const data = await res.json();
       const matches = data.matches || [];
 
-      // Filter to open (joinable) tables (must have at least 1 player waiting, open seats, not game over, not stale abandoned)
+      // Filter to open (joinable) tables matching this catalog game
       const now = Date.now();
       const openMatches = matches.filter(m => {
+        if (!matchesCatalogGame(m, game)) return false;
         const joinedPlayers = (m.players || []).filter(p => p && p.name);
         const totalSeats = (m.players || []).length;
         const hasConnectedPlayer = (m.players || []).some(p => p && p.name && p.isConnected);
@@ -68,9 +83,17 @@ export async function refreshTables(targetGameId) {
       list.innerHTML = openMatches.map(m => {
         const mode = (m.setupData && m.setupData.mode) || '';
         const game = state.games.find(g => g.id === gameId);
-        const modeObj = game && game.modes ? game.modes.find(md => md.id === mode) : null;
-        const modeLabel = modeObj ? t(`catalog.modes.${modeObj.id}`, { defaultValue: modeObj.name }) : (mode ? (mode.charAt(0).toUpperCase() + mode.slice(1)) : '');
-        const modeBadgeHtml = modeLabel ? `<span class="table-mode-badge ${escapeHtml(mode)}">${escapeHtml(modeLabel)}</span>` : '';
+        let modeBadgeHtml = '';
+        if (game && Array.isArray(game.options) && game.options.length > 0) {
+          const enabledOpts = game.options.filter(o => m.setupData && m.setupData[o.id]);
+          modeBadgeHtml = enabledOpts.length > 0
+            ? enabledOpts.map(o => `<span class="table-mode-badge ${escapeHtml(o.id)}">${escapeHtml(o.name.split(' (')[0])}</span>`).join('')
+            : `<span class="table-mode-badge standard">Standard</span>`;
+        } else {
+          const modeObj = game && game.modes ? game.modes.find(md => md.id === mode) : null;
+          const modeLabel = modeObj ? t(`catalog.modes.${modeObj.id}`, { defaultValue: modeObj.name }) : (mode ? (mode.charAt(0).toUpperCase() + mode.slice(1)) : '');
+          modeBadgeHtml = modeLabel ? `<span class="table-mode-badge ${escapeHtml(mode)}">${escapeHtml(modeLabel)}</span>` : '';
+        }
         const joinedCount = (m.players || []).filter(p => p && p.name).length;
         const totalSeats = (m.players || []).length;
         
@@ -99,6 +122,7 @@ export async function refreshTables(targetGameId) {
         return `
           <div class="table-row ${isMyMatch ? 'my-active-table' : ''}">
             <div class="table-info-left">
+              <span class="table-code-badge" title="Game Code">#${escapeHtml(m.matchID)}</span>
               ${modeBadgeHtml}
               <span class="table-seats-badge"><i class="bi bi-people"></i> ${t('tables.playersRatio', { current: joinedCount, total: totalSeats })}</span>
             </div>
@@ -147,6 +171,7 @@ export function openCreateTableModal(targetGameId) {
   }
 
   updateCreateModalPlayerOptions();
+  syncPlayerNameUI();
   if (modal) modal.classList.remove('hidden');
 }
 
@@ -187,9 +212,13 @@ export function closeCreateTableModal() {
 export async function submitCreateTable() {
   const gameId = el('createGameSelect').value;
   const numPlayers = parseInt(el('createNumPlayers').value, 10) || 2;
-  const playerName = el('createPlayerName').value.trim() || (state.currentUser ? state.currentUser.username : 'Player 1');
+  const typedName = el('createPlayerName').value.trim();
+  if (typedName) saveGuestName(typedName);
+  const playerName = typedName || getActivePlayerName('Player 1');
   const game = state.games.find(g => g.id === gameId);
   const selectedMode = (state.selectedGameMode && state.selectedGameMode[gameId]) || (game && game.modes && game.modes[0] ? game.modes[0].id : 'normal');
+  const transportGameId = getTransportGameId(game || gameId);
+  const setupData = buildMatchSetupData(game || gameId, selectedMode);
 
   try {
     // If user already has an active match, abandon it first so it is not orphaned
@@ -197,16 +226,16 @@ export async function submitCreateTable() {
       await abandonActiveMatch();
     }
 
-    const createRes = await fetch(`/games/${gameId}/create`, {
+    const createRes = await fetch(`/games/${transportGameId}/create`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ numPlayers, setupData: { mode: selectedMode } })
+      body: JSON.stringify({ numPlayers, setupData })
     });
     if (!createRes.ok) throw new Error('Could not create table');
     const createData = await createRes.json();
     const matchID = createData.matchID;
 
-    const joinRes = await fetch(`/games/${gameId}/${matchID}/join`, {
+    const joinRes = await fetch(`/games/${transportGameId}/${matchID}/join`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -218,12 +247,15 @@ export async function submitCreateTable() {
 
     closeCreateTableModal();
     enterMatch({
-      gameName: gameId,
+      gameName: transportGameId,
+      catalogGameId: game ? game.id : gameId,
+      gameTitle: game ? game.name : gameId,
       matchID,
       playerID: '0',
       credentials: joinData.playerCredentials,
       playerName,
-      mode: selectedMode
+      mode: selectedMode,
+      setupData
     });
   } catch (err) {
     showToast('Failed to create table: ' + err.message, 'error');
@@ -275,6 +307,7 @@ export function openJoinTableModal(gameId, matchID, players, mode) {
     });
   }
 
+  syncPlayerNameUI();
   if (modal) modal.classList.remove('hidden');
 }
 
@@ -298,7 +331,13 @@ export async function submitJoinTable() {
   const gameId = currentModalGameId || state.selectedGameId;
   const mode = currentModalMode || 'normal';
   const playerID = el('joinSeatSelect').value;
-  const playerName = el('joinPlayerName').value.trim() || (state.currentUser ? state.currentUser.username : `Player ${parseInt(playerID, 10) + 1}`);
+  const typedName = el('joinPlayerName').value.trim();
+  if (typedName) saveGuestName(typedName);
+  const playerName = typedName || getActivePlayerName(`Player ${parseInt(playerID, 10) + 1}`);
+
+  const game = state.games.find(g => g.id === gameId);
+  const transportGameId = getTransportGameId(game || gameId);
+  const setupData = buildMatchSetupData(game || gameId, mode);
 
   try {
     // If user has a previous active match that is different, abandon it first
@@ -306,7 +345,7 @@ export async function submitJoinTable() {
       await abandonActiveMatch();
     }
 
-    const res = await fetch(`/games/${gameId}/${matchID}/join`, {
+    const res = await fetch(`/games/${transportGameId}/${matchID}/join`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ playerID, playerName })
@@ -316,12 +355,15 @@ export async function submitJoinTable() {
 
     closeJoinTableModal();
     enterMatch({
-      gameName: gameId,
+      gameName: transportGameId,
+      catalogGameId: game ? game.id : gameId,
+      gameTitle: game ? game.name : gameId,
       matchID,
       playerID,
       credentials: data.playerCredentials,
       playerName,
-      mode
+      mode,
+      setupData
     });
   } catch (err) {
     showToast('Error joining table: ' + err.message, 'error');

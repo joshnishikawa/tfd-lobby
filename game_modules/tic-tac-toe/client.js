@@ -54,6 +54,14 @@ function mountTicTacToeClient(container, config) {
     </div>
   `;
 
+  // Wire shared lobby in-game toolbar (manual & zoom are configured declaratively in game.json)
+  const toolbar = (config && config.toolbar) || window.tfdMatchToolbar;
+  if (toolbar && typeof toolbar.configure === 'function') {
+    toolbar.configure({
+      logo: { text: isUltimate ? 'Ultimate Tic Tac Toe' : 'Tic Tac Toe', icon: 'bi-grid-3x3' }
+    });
+  }
+
   if (typeof io !== 'undefined') {
     const nspUrl = `${window.location.origin}/${gameName}`;
     socket = io(nspUrl);

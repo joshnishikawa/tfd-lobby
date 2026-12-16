@@ -1,0 +1,10 @@
+{
+  "tic-tac-toe": true,
+  "kred": true,
+  "meiji-town": true,
+  "example-dev-game": {
+    "enabled": false,
+    "webhookSecret": "replace-with-random-github-webhook-secret",
+    "branch": "main"
+  }
+}

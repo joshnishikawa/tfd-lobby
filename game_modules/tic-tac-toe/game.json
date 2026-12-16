@@ -3,14 +3,16 @@
   "name": "Tic Tac Toe",
   "description": "AKA Noughts and Crosses",
   "playerCounts": [2],
-  "version": "1.0.0",
+  "minPlayers": 2,
+  "maxPlayers": 2,
+  "version": "1.1.0",
   "status": "active",
   "author": "The Flying Dutchmen",
   "icon": "bi-grid-3x3",
   "toolbar": {
     "logo": {
-      "text": "Tic Tac Toe",
-      "icon": "bi-grid-3x3"
+      "src": "images/logo.svg",
+      "alt": "Tic Tac Toe"
     },
     "manual": {
       "label": "Rules",
@@ -22,9 +24,9 @@
       "max": 2,
       "default": 1
     },
-    "audio": false,
+    "audio": true,
     "language": true,
-    "saveLoad": false,
+    "saveLoad": true,
     "newGame": true,
     "links": []
   },

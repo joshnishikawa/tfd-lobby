@@ -9,6 +9,7 @@ const serve = require('koa-static');
 const send = require('koa-send');
 
 const GameLoader = require('./lib/game-loader');
+const GameWebhookManager = require('./lib/game-webhook');
 const GroupManager = require('./lib/group-manager');
 const MySQLAdapter = require('./lib/mysql-adapter');
 const MatchRecorder = require('./lib/match-recorder');
@@ -134,7 +135,23 @@ try {
   console.warn('[SERVER] Could not initialize KRED bot manager:', e.message);
 }
 
-// API: GitHub Webhook for Meiji Town auto-update
+// API: Generic per-game GitHub Auto-Update Webhooks (configured in games.config.json)
+const gameWebhookManager = new GameWebhookManager();
+router.post('/api/webhooks/games/:gameId', (ctx) => gameWebhookManager.handleRequest(ctx));
+router.get('/api/webhooks/games/:gameId/logs', async (ctx) => {
+  const authResult = await resolveRequestAdmin(ctx);
+  if (!authResult.isAdmin) {
+    ctx.status = 403;
+    ctx.body = { error: 'Admin privileges required' };
+    return;
+  }
+  ctx.body = {
+    game: ctx.params.gameId,
+    logs: gameWebhookManager.getLogs(ctx.params.gameId),
+  };
+});
+
+// API: GitHub Webhook for Meiji Town auto-update (legacy alias)
 try {
   const MeijiWebhookHandler = require('./game_modules/meiji-town/scripts/webhook-handler.cjs');
   const meijiWebhook = new MeijiWebhookHandler();
